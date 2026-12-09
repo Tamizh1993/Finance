@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIP Calculator</title>
+<style>
+  :root { --ink:#172033; --muted:#687386; --accent:#2563eb; --line:#e5eaf2; --bg:#f4f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 16px; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:960px; margin:auto; }
+  header { margin-bottom:22px; }
+  h1 { margin:0 0 6px; font-size:clamp(26px,4vw,36px); letter-spacing:-.7px; }
+  header p { margin:0; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:1.1fr .9fr; gap:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px; box-shadow:0 8px 28px rgba(25,45,80,.05); }
+  .field { margin-bottom:22px; }
+  .field-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+  label { font-weight:650; font-size:14px; }
+  .value { color:var(--accent); font-weight:750; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; }
+  input[type=number] { width:150px; border:1px solid var(--line); border-radius:9px; padding:8px 10px; font:inherit; text-align:right; }
+  .range-note { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:4px; }
+  .results { display:flex; flex-direction:column; gap:14px; }
+  .hero { background:linear-gradient(135deg,#1d4ed8,#4f46e5); color:white; border-radius:14px; padding:20px; }
+  .hero small { opacity:.85; }
+  .hero strong { display:block; font-size:clamp(27px,4vw,36px); margin-top:5px; font-variant-numeric:tabular-nums; }
+  .stat { display:flex; justify-content:space-between; gap:12px; padding:13px 0; border-bottom:1px solid var(--line); }
+  .stat:last-child { border-bottom:0; }
+  .stat span { color:var(--muted); }
+  .stat b { font-variant-numeric:tabular-nums; text-align:right; }
+  .bar { height:13px; border-radius:99px; background:#e8edf5; overflow:hidden; display:flex; margin:8px 0 12px; }
+  .invested { background:#2563eb; } .returns { background:#22c55e; }
+  .legend { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--muted); font-size:12px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+  .note { color:var(--muted); font-size:12px; line-height:1.5; margin:16px 2px 0; }
+  button { border:0; background:#eef3ff; color:#1d4ed8; padding:9px 13px; border-radius:9px; font-weight:650; cursor:pointer; }
+  button:hover { background:#e0eaff; }
+  @media(max-width:720px) { .layout { grid-template-columns:1fr; } .card { padding:18px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SIP Calculator</h1>
+    <p>Estimate how your monthly investments could grow over time.</p>
+  </header>
+  <main class="layout">
+    <section class="card" aria-label="Investment inputs">
+      <div class="field">
+        <div class="field-head"><label for="monthly">Monthly investment</label><span class="value" id="monthlyText">₹5,000</span></div>
+        <input id="monthly" type="range" min="500" max="200000" step="500" value="5000" />
+        <div class="range-note"><span>₹500</span><span>₹2,00,000</span></div>
+      </div>
+      <div class="field">
+        <div class="field-head"><label for="rate">Expected annual return</label><span class="value" id="rateText">12%</span></div>
+        <input id="rate" type="range" min="1" max="30" step="0.5" value="12" />
+        <div class="range-note"><span>1%</span><span>30%</span></div>
+      </div>
+      <div class="field">
+        <div class="field-head"><label for="years">Investment period</label><span class="value" id="yearsText">10 years</span></div>
+        <input id="years" type="range" min="1" max="40" step="1" value="10" />
+        <div class="range-note"><span>1 year</span><span>40 years</span></div>
+      </div>
+      <button id="reset" type="button">Reset values</button>
+    </section>
+    <section class="card results" aria-live="polite" aria-label="SIP estimate">
+      <div class="hero"><small>Estimated maturity value</small><strong id="maturity">₹11,61,695</strong></div>
+      <div class="stat"><span>Total invested</span><b id="investedValue">₹6,00,000</b></div>
+      <div class="stat"><span>Estimated returns</span><b id="returnsValue">₹5,61,695</b></div>
+      <div>
+        <div class="bar"><div class="invested" id="investedBar" style="width:51.65%"></div><div class="returns" id="returnsBar" style="width:48.35%"></div></div>
+        <div class="legend"><span><i class="dot" style="background:#2563eb"></i>Invested amount</span><span><i class="dot" style="background:#22c55e"></i>Estimated returns</span></div>
+      </div>
+      <p class="note">This is an illustrative estimate, not a guaranteed return. Actual mutual fund returns vary with market performance. Calculation assumes monthly investments at the end of each month and a monthly rate of annual return divided by 12.</p>
+    </section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const inr = value => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(value);
+function calculate() {
+  const monthly = Number($('monthly').value);
+  const annualRate = Number($('rate').value) / 100;
+  const years = Number($('years').value);
+  const months = years * 12;
+  const monthlyRate = annualRate / 12;
+  const invested = monthly * months;
+  // Ordinary annuity: each SIP is invested at the end of the month.
+  const maturity = monthlyRate === 0 ? invested : monthly * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+  const gains = Math.max(0, maturity - invested);
+  $('monthlyText').textContent = inr(monthly);
+  $('rateText').textContent = `${Number($('rate').value).toLocaleString('en-IN')}%`;
+  $('yearsText').textContent = `${years} ${years === 1 ? 'year' : 'years'}`;
+  $('maturity').textContent = inr(maturity);
+  $('investedValue').textContent = inr(invested);
+  $('returnsValue').textContent = inr(gains);
+  const total = invested + gains;
+  const investedPct = total ? invested / total * 100 : 0;
+  $('investedBar').style.width = `${investedPct}%`;
+  $('returnsBar').style.width = `${100 - investedPct}%`;
+}
+['monthly','rate','years'].forEach(id => $(id).addEventListener('input', calculate));
+$('reset').addEventListener('click', () => { $('monthly').value=5000; $('rate').value=12; $('years').value=10; calculate(); });
+calculate();
+</script>
+</body>
+</html>
